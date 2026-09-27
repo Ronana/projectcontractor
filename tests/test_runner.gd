@@ -651,13 +651,34 @@ func test_crafting_chests_upgrades_and_level_ups_play_sounds() -> void:
 	_main._on_upgrade_buy(uid)
 	_expect("purchase_upgrade" in _sfx_ids, "upgrade purchase sound (got %s)" % str(_sfx_ids))
 
+## Replays a real touch: down, up, and `pressed` only if the press completed.
+func _touch(btn: BaseButton, completed: bool = true) -> void:
+	btn.button_down.emit()
+	btn.button_up.emit()
+	if completed:
+		btn.pressed.emit()
+
 func test_ui_kit_buttons_click() -> void:
 	var btn := UIKit.button("OK", 18)
 	root.add_child(btn)
 	AM._last_ms.clear()
-	btn.button_up.emit()
+	_touch(btn)
 	_expect("button" in _sfx_ids, "button click sound")
 	btn.free()
+
+func test_cancelled_press_doesnt_click() -> void:
+	var btn := UIKit.button("OK", 18)
+	root.add_child(btn)
+	AM._last_ms.clear()
+	_touch(btn, false)  # finger slid off, or a scroll took over the touch
+	_expect(not "button" in _sfx_ids, "no click when the press is cancelled (got %s)" % str(_sfx_ids))
+	btn.free()
+
+func test_gameplay_tap_surfaces_dont_click() -> void:
+	AM._last_ms.clear()
+	_touch(_main._mine_tap_btn)
+	_touch(_main._btn_tap_build)
+	_expect(not "button" in _sfx_ids, "mine and build taps have their own sounds, no UI click (got %s)" % str(_sfx_ids))
 
 # ── Audio ───────────────────────────────────────────────────────────────────
 

@@ -333,6 +333,7 @@ var _boost_strip_timer:     float = 0.0
 var _stats_panel: CanvasLayer
 var _settings_panel: SettingsPanel
 var _fx_layer: CanvasLayer  # screen-space particle bursts, above the HUD
+var _mine_tap_btn: Button   # full-area mine tap surface (no UI click)
 var _stats_rows:  Array = []   # Array of [label_node, value_node]
 
 # ── Trade Show panel refs ────────────────────────────────────────────────────
@@ -1617,14 +1618,14 @@ func _build_mine_area() -> void:
 	feedback_cl.add_child(_lbl_feedback)
 
 	# Full-area tap button (sits over everything in the mine zone)
-	var tap_btn      := _make_animated_btn()
-	tap_btn.flat      = true
-	tap_btn.position  = Vector2(0, MINE_Y)
-	tap_btn.size      = Vector2(SCREEN_W, MINE_H)
+	_mine_tap_btn          = _make_animated_btn(false)
+	_mine_tap_btn.flat      = true
+	_mine_tap_btn.position  = Vector2(0, MINE_Y)
+	_mine_tap_btn.size      = Vector2(SCREEN_W, MINE_H)
 	# Single tap: fire immediately; hold: fires continuously via _process
-	tap_btn.button_down.connect(_on_mine_hold_start)
-	tap_btn.button_up.connect(_on_mine_hold_stop)
-	add_child(tap_btn)
+	_mine_tap_btn.button_down.connect(_on_mine_hold_start)
+	_mine_tap_btn.button_up.connect(_on_mine_hold_stop)
+	add_child(_mine_tap_btn)
 
 # ── Bottom bar (4 pinnable slots + MORE) ───────────────────────────────────
 func _build_bottom_bar() -> void:
@@ -2359,7 +2360,7 @@ func _build_build_panel() -> void:
 	tap_bar.visible   = false
 	_build_panel.add_child(tap_bar)
 
-	_btn_tap_build          = _make_animated_btn()
+	_btn_tap_build          = _make_animated_btn(false)
 	_btn_tap_build.flat      = true
 	_btn_tap_build.text      = "TAP TO BUILD"
 	_btn_tap_build.position  = Vector2(20, 474)
@@ -7270,13 +7271,14 @@ func _crew_template(id: String) -> CrewMemberResource:
 # ── Button press animation helpers ───────────────────────────────────────────
 # Call _make_animated_btn() instead of _make_animated_btn() to get a subtle scale-bounce
 # on every press without touching individual button logic.
-func _make_animated_btn() -> Button:
+## click = false for gameplay tap surfaces, which play their own sounds.
+func _make_animated_btn(click: bool = true) -> Button:
 	var btn := Button.new()
-	_wire_btn_anim(btn)
+	_wire_btn_anim(btn, click)
 	return btn
 
-func _wire_btn_anim(btn: Button) -> void:
-	UIKit.wire_press_anim(btn)
+func _wire_btn_anim(btn: Button, click: bool = true) -> void:
+	UIKit.wire_press_anim(btn, click)
 
 # For flat overlay buttons whose visuals live in sibling nodes, animate the
 # parent wrapper Control instead of the invisible button itself.

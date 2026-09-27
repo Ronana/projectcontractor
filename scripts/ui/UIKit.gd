@@ -135,18 +135,24 @@ static func slider(ui_scale: float = 1.0) -> HSlider:
 	return sl
 
 ## Squashes the button to 92% while held and springs it back on release.
-static func wire_press_anim(btn: Button) -> void:
+## With `click`, a completed press also plays the UI "button" sound; it hangs
+## off `pressed`, so a press cancelled by sliding off or scrolling is silent.
+## Gameplay tap surfaces pass click = false: they have their own sounds.
+static func wire_press_anim(btn: Button, click: bool = true) -> void:
+	if click:
+		btn.pressed.connect(func():
+			# Looked up at runtime: UIKit can be compiled before autoloads exist
+			# (e.g. by the headless test runner), so it can't name AudioManager.
+			var audio := btn.get_node_or_null(^"/root/AudioManager")
+			if audio:
+				audio.play_sfx("button")
+		)
 	btn.button_down.connect(func():
 		btn.pivot_offset = btn.size / 2.0
 		var tw := btn.create_tween()
 		tw.tween_property(btn, "scale", Vector2(0.92, 0.92), 0.07).set_trans(Tween.TRANS_SINE)
 	)
 	btn.button_up.connect(func():
-		# Looked up at runtime: UIKit can be compiled before autoloads exist
-		# (e.g. by the headless test runner), so it can't name AudioManager.
-		var audio := btn.get_node_or_null(^"/root/AudioManager")
-		if audio:
-			audio.play_sfx("button")
 		btn.pivot_offset = btn.size / 2.0
 		var tw := btn.create_tween()
 		tw.tween_property(btn, "scale", Vector2(1.0, 1.0), 0.12)\
