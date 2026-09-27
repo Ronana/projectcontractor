@@ -13,6 +13,7 @@ const TEST_DIR  := "user://test_run"
 const TEST_SAVE := TEST_DIR + "/save.json"
 const TEST_BAK  := TEST_DIR + "/save.bak.json"
 const TEST_BAD  := TEST_DIR + "/save.corrupt.json"
+const TEST_SETTINGS := TEST_DIR + "/settings.cfg"
 
 var GS: Node
 var SM: Node
@@ -20,6 +21,7 @@ var BD: Node
 var BPD: Node
 var OPC: Node
 var MM: Node
+var ST: Node
 var _main: Node
 
 var _passed := 0
@@ -37,6 +39,8 @@ func _initialize() -> void:
 	BPD = root.get_node("BlueprintDatabase")
 	OPC = root.get_node("OfflineProgressCalculator")
 	MM  = root.get_node("MissionManager")
+	ST  = root.get_node("Settings")
+	ST.path = TEST_SETTINGS  # never touch the player's real settings
 	SM.save_path = TEST_SAVE
 	DirAccess.make_dir_recursive_absolute(TEST_DIR)
 	_wipe_test_files()
@@ -76,6 +80,7 @@ func _run() -> void:
 func _fresh() -> void:
 	_wipe_test_files()
 	SM.load_game()  # no save file → fresh state
+	ST.load_settings()  # no settings file → defaults
 
 func _wipe_test_files() -> void:
 	for f in DirAccess.get_files_at(TEST_DIR):
@@ -406,6 +411,64 @@ func test_material_database_matches_locations_and_recipes() -> void:
 	for r: Dictionary in MD.get_recipes():
 		_expect(r["raw"] in RAW_IDS and r["refined"] in REFINED_IDS and int(r["cost"]) > 0,
 			"recipe %s → %s is valid" % [r["raw"], r["refined"]])
+
+# ── Settings ────────────────────────────────────────────────────────────────
+
+func test_settings_default_when_file_missing() -> void:
+	_expect_eq(ST.sound_volume(), 80, "default sound volume")
+	_expect_eq(ST.music_volume(), 60, "default music volume")
+	_expect_eq(ST.haptics_enabled(), true, "haptics on by default")
+
+func test_settings_persist_across_reload() -> void:
+	ST.set_value("sound_volume", 35)
+	ST.set_value("haptics", false)
+	await process_frame  # the save runs at the end of the frame
+	_expect(FileAccess.file_exists(TEST_SETTINGS), "settings.cfg written")
+	ST.load_settings()
+	_expect_eq(ST.sound_volume(), 35, "sound volume after reload")
+	_expect_eq(ST.haptics_enabled(), false, "haptics after reload")
+
+func test_settings_unreadable_file_uses_defaults() -> void:
+	_write_text(TEST_SETTINGS, "this is [not a config file = \"")
+	ST.load_settings()
+	_expect_eq(ST.sound_volume(), 80, "sound falls back to default")
+	_expect_eq(ST.haptics_enabled(), true, "haptics falls back to default")
+
+func test_settings_clamps_and_type_checks_values() -> void:
+	_write_text(TEST_SETTINGS, "[prefs]\nsound_volume=250\nmusic_volume=\"loud\"\nhaptics=3\n")
+	ST.load_settings()
+	_expect_eq(ST.sound_volume(), 100, "volume clamped to 100")
+	_expect_eq(ST.music_volume(), 60, "non-number volume → default")
+	_expect_eq(ST.haptics_enabled(), true, "non-bool haptics → default")
+	ST.set_value("music_volume", -5)
+	_expect_eq(ST.music_volume(), 0, "negative volume clamped to 0")
+
+func test_settings_coalesces_saves_to_last_value() -> void:
+	for v in [10, 20, 30]:
+		ST.set_value("sound_volume", v)  # e.g. a slider drag within one frame
+	await process_frame
+	var cfg := ConfigFile.new()
+	_expect_eq(cfg.load(TEST_SETTINGS), OK, "settings.cfg readable")
+	_expect_eq(cfg.get_value("prefs", "sound_volume", -1), 30, "file holds the last value")
+	ST.set_value("sound_volume", 55)
+	ST.load_settings()  # discards the pending save
+	await process_frame
+	cfg = ConfigFile.new()
+	cfg.load(TEST_SETTINGS)
+	_expect_eq(cfg.get_value("prefs", "sound_volume", -1), 30, "reload cancelled the stale save")
+
+func test_audio_buses_follow_volume_settings() -> void:
+	var sfx := AudioServer.get_bus_index("SFX")
+	var music := AudioServer.get_bus_index("Music")
+	_expect(sfx != -1 and music != -1, "SFX and Music buses exist")
+	if sfx == -1 or music == -1:
+		return
+	ST.set_value("sound_volume", 50)
+	_expect(is_equal_approx(AudioServer.get_bus_volume_db(sfx), linear_to_db(0.5)), "50% → -6 dB")
+	_expect(not AudioServer.is_bus_mute(sfx), "SFX audible at 50%")
+	ST.set_value("music_volume", 0)
+	_expect(AudioServer.is_bus_mute(music), "music muted at 0%")
+	await process_frame  # let the queued save finish inside this test
 
 # ── Exported builds ─────────────────────────────────────────────────────────
 
