@@ -6,11 +6,19 @@ The spec has 8 workstreams. Each gets its own implementation plan, written in fu
 
 | # | Plan | Spec section | Depends on | Status |
 |---|---|---|---|---|
-| 1 | Settings foundations: `Settings` autoload + `settings.cfg`, SFX/Music buses, `UIKit`, Settings screen, version 0.1.0 | 3.1 | — | Written: `2026-09-27-beta-ready-01-settings-foundations.md` |
+| 1 | Settings foundations: `Settings` autoload + `settings.cfg`, SFX/Music buses, `UIKit`, Settings screen, version 0.1.0 | 3.1 | — | Done on `feat/settings-foundations` (`2026-09-27-beta-ready-01-settings-foundations.md`) |
 | 2 | Audio and game feel: `AudioManager` (SFX pool, music crossfade, haptics), placeholder SFX, `BurstFX` particles, hook points in `Main.gd` | 3.2 | 1 | To write |
 | 3 | Honest privacy: consent text rewrite, `docs/privacy-policy.md` + GitHub Pages, privacy link wired into `Settings.links` | 3.3 | 1 | To write (needs Ronan's contact email) |
-| 4 | Save export/import: `SaveManager.export_code()` / `import_code()`, Settings screen section, old-version save fixtures | 3.4 | 1 | To write |
+| 4 | Save export/import: `SaveManager.export_code()` / `import_code()`, Settings screen section (wrap Settings content in a ScrollContainer: it no longer fits at UI_SCALE 1.5 once these rows land), old-version save fixtures | 3.4 | 1 | To write |
 | 5 | Transparency: `*_breakdown()` for every multiplier, getters computed from breakdowns, `StatsBreakdown` screen, exact current → next values on cards | 3.5 | 1 | To write |
 | 6 | News and feedback: `data/changelog.json`, What's New popup, `NewsPanel`, feedback button | 3.6 | 1 | To write (needs Discord/feedback URLs) |
 | 7 | First 10 minutes: `UnlockRules` table, menu gating + "New!" highlight, intro task tuning, `tests/sim_new_player.gd` | 3.7 | 1, 5 | To write |
 | 8 | Beta operations: version scheme, `docs/release-checklist.md`, placeholder building art, Play Console + Discord setup notes | 3.8 | 1–7 | To write |
+
+## Deferred minors from Plan 1's review
+
+- A link that fails to open shows its URL on the button, which can't be copied on Android: copy it to the clipboard and clip long text.
+- `settings.cfg` saves ignore errors and aren't atomic: write to a temp file, then rename.
+- `Settings.path` comment is inaccurate: tests redirect it, then call `load_settings()`.
+- Unknown setting keys are only guarded by `assert` (stripped in release builds).
+- Link buttons use Godot's default grey button style: add a card style to `UIKit.button`.
