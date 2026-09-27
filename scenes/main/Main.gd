@@ -81,7 +81,7 @@ const C_BORDER   := UIKit.C_BORDER
 const C_GOLD     := UIKit.C_GOLD
 const C_GEM      := UIKit.C_GEM
 
-const PANEL_TEX_PATH := "res://assets/sprites/ui/panel_grey_bolts_detail_a.svg"
+const PANEL_TEX_PATH := UIKit.PANEL_TEX_PATH
 
 ## Per-location spawn bounds (screen coords) for the interactive node sprites.
 ## Rect2(x, y, width, height) — should cover only the "workable" soil/ground area
@@ -1007,62 +1007,7 @@ func _apply_btn_style(btn: Button, bg: Color, fg: Color = Color.WHITE, radius: i
 ## Builds a standard panel header: coloured top strip, dark bg, bottom separator,
 ## centred title, styled close button. Returns the close button for signal connection.
 func _build_panel_header(parent: Node, title_text: String, accent: Color) -> Button:
-	# Full-panel bolt-texture background overlay
-	var _pt := load(PANEL_TEX_PATH) as Texture2D
-	if _pt:
-		var np := NinePatchRect.new()
-		np.texture             = _pt
-		np.position            = Vector2.ZERO
-		np.size                = Vector2(SCREEN_W, SCREEN_H)
-		np.patch_margin_left   = 16
-		np.patch_margin_right  = 16
-		np.patch_margin_top    = 16
-		np.patch_margin_bottom = 16
-		np.modulate            = Color(0.65, 0.70, 0.78, 0.14)
-		parent.add_child(np)
-	# Dark header background
-	var header      := ColorRect.new()
-	header.color     = Color(0.07, 0.08, 0.13)
-	header.position  = Vector2.ZERO
-	header.size      = Vector2(SCREEN_W, 78)
-	parent.add_child(header)
-
-	# Coloured top strip
-	var top_strip      := ColorRect.new()
-	top_strip.color     = accent
-	top_strip.position  = Vector2.ZERO
-	top_strip.size      = Vector2(SCREEN_W, 4)
-	parent.add_child(top_strip)
-
-	# Bottom separator (slightly dimmed accent)
-	var sep      := ColorRect.new()
-	sep.color     = accent.darkened(0.25)
-	sep.position  = Vector2(0, 76)
-	sep.size      = Vector2(SCREEN_W, 2)
-	parent.add_child(sep)
-
-	# Title label
-	var title      := Label.new()
-	title.text      = title_text
-	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	title.vertical_alignment   = VERTICAL_ALIGNMENT_CENTER
-	title.position  = Vector2(60, 4)
-	title.size      = Vector2(SCREEN_W - 120, 72)
-	title.add_theme_font_size_override("font_size", 28)
-	title.add_theme_color_override("font_color", Color.WHITE)
-	parent.add_child(title)
-
-	# Close button
-	var close_btn     := _make_animated_btn()
-	close_btn.flat     = true
-	close_btn.text     = "✕"
-	close_btn.position = Vector2(SCREEN_W - 68, 12)
-	close_btn.size     = Vector2(52, 52)
-	close_btn.add_theme_font_size_override("font_size", 21)
-	close_btn.add_theme_color_override("font_color", Color(0.55, 0.57, 0.70))
-	parent.add_child(close_btn)
-
-	return close_btn
+	return UIKit.build_panel_header(parent, SCREEN_W, SCREEN_H, title_text, accent)
 
 # ── Location selector bar ───────────────────────────────────────────────────
 # ── Node visual helpers ──────────────────────────────────────────────────────
@@ -6420,7 +6365,7 @@ func _on_menu_stats() -> void:
 func _build_settings_panel() -> void:
 	_settings_panel = SETTINGS_PANEL_SCENE.instantiate()
 	add_child(_settings_panel)
-	_settings_panel.build(Vector2(SCREEN_W, SCREEN_H), BOTTOM_BAR_H)
+	_settings_panel.build(Vector2(SCREEN_W, SCREEN_H), BOTTOM_BAR_H, UI_SCALE)
 
 func _on_menu_settings() -> void:
 	_close_all_panels()

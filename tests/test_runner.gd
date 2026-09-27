@@ -479,9 +479,13 @@ func test_ui_kit_panel_frame_fills_screen_and_closes() -> void:
 	root.add_child(layer)
 	var content := UIKit.build_panel_frame(layer, Vector2(720, 1544), "TEST", UIKit.C_GOLD, 100.0)
 	var bg: ColorRect = layer.get_node("Background")
-	_expect_eq(bg.size, Vector2(720, 1544), "background covers the whole tall screen")
-	_expect_eq((layer.get_node("Title") as Label).text, "TEST", "title text")
-	_expect_eq(content.position.y, float(UIKit.HEADER_H + 1), "content starts below the header")
+	_expect_eq(bg.size, Vector2(720, 1544 - 100), "background fills the tall screen down to the bottom bar")
+	_expect_eq(bg.color, UIKit.C_PANEL, "same background colour as Main's panels")
+	var title: Label = layer.get_node("Title")
+	_expect_eq(title.text, "TEST", "title text")
+	_expect_eq(title.horizontal_alignment, HORIZONTAL_ALIGNMENT_CENTER, "title centred like Main's panels")
+	_expect_eq(UIKit.HEADER_H, 78, "same 78px header as Main's panels")
+	_expect_eq(content.position.y, float(UIKit.HEADER_H), "content starts below the header")
 	_expect_eq(content.position.y + content.size.y, 1544.0 - 100.0, "content stops above the bottom bar")
 	layer.visible = true
 	(layer.get_node("CloseButton") as Button).pressed.emit()
@@ -554,9 +558,38 @@ func test_settings_panel_fills_tall_screen() -> void:
 	var p = load("res://scenes/ui/SettingsPanel.tscn").instantiate()
 	root.add_child(p)
 	p.build(Vector2(720, 1544), 100.0)
-	_expect_eq((p.get_node("Background") as ColorRect).size, Vector2(720, 1544), "settings covers tall screen")
+	_expect_eq((p.get_node("Background") as ColorRect).size, Vector2(720, 1444), "settings fills tall screen to the bottom bar")
 	var content: Control = p.get_node("Content")
 	_expect_eq(content.position.y + content.size.y, 1444.0, "content stops above the bottom bar")
+	p.free()
+
+# ── Touch sizes at phone UI scale ───────────────────────────────────────────
+
+func test_main_panels_share_ui_kit_header() -> void:
+	var layer := CanvasLayer.new()
+	root.add_child(layer)
+	var close: Button = _main._build_panel_header(layer, "SHARED", UIKit.C_GOLD)
+	var title: Label = layer.get_node_or_null("Title")
+	_expect(title != null and title.text == "SHARED", "Main's header comes from UIKit (Title node)")
+	_expect_eq(close.name, &"CloseButton", "close button named like UIKit's")
+	layer.free()
+
+func test_ui_kit_slider_scales_for_touch() -> void:
+	var slider := UIKit.slider(1.5)
+	_expect(slider.custom_minimum_size.y >= 72.0, "slider at least 48px × 1.5 tall (got %.0f)" % slider.custom_minimum_size.y)
+	var grabber: Texture2D = slider.get_theme_icon("grabber")
+	_expect(grabber != null and grabber.get_width() >= 42, "grabber at least 28px × 1.5 wide")
+	slider.free()
+
+func test_settings_controls_scale_with_ui_scale() -> void:
+	var p = load("res://scenes/ui/SettingsPanel.tscn").instantiate()
+	root.add_child(p)
+	p.build(Vector2(720, 1544), 150.0, 1.5)
+	_expect(p._sound_slider.custom_minimum_size.y >= 72.0, "sound slider touch-sized at 1.5×")
+	var link: Button = p._link_btns["discord"]
+	_expect(link.size.y >= 78.0, "link button 52px × 1.5 tall (got %.0f)" % link.size.y)
+	var gap: float = p._credits_lbl.position.y - p._version_lbl.position.y
+	_expect(gap >= 38.0 * 1.5, "version and credits don't overlap at 1.5× (gap %.0f)" % gap)
 	p.free()
 
 # ── Exported builds ─────────────────────────────────────────────────────────
