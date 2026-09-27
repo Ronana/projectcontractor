@@ -7,7 +7,7 @@ The spec has 8 workstreams. Each gets its own implementation plan, written in fu
 | # | Plan | Spec section | Depends on | Status |
 |---|---|---|---|---|
 | 1 | Settings foundations: `Settings` autoload + `settings.cfg`, SFX/Music buses, `UIKit`, Settings screen, version 0.1.0 | 3.1 | — | Done on `feat/settings-foundations` (`2026-09-27-beta-ready-01-settings-foundations.md`) |
-| 2 | Audio and game feel: `AudioManager` (SFX pool, music crossfade, haptics), placeholder SFX, `BurstFX` particles, hook points in `Main.gd` | 3.2 | 1 | Written: `2026-09-27-beta-ready-02-audio-and-feel.md` |
+| 2 | Audio and game feel: `AudioManager` (SFX pool, music crossfade, haptics), placeholder SFX, `BurstFX` particles, hook points in `Main.gd` | 3.2 | 1 | Done on `feat/audio-and-feel` (`2026-09-27-beta-ready-02-audio-and-feel.md`) |
 | 3 | Honest privacy: consent text rewrite, `docs/privacy-policy.md` + GitHub Pages, privacy link wired into `Settings.links` | 3.3 | 1 | To write (needs Ronan's contact email) |
 | 4 | Save export/import: `SaveManager.export_code()` / `import_code()`, Settings screen section (wrap Settings content in a ScrollContainer: it no longer fits at UI_SCALE 1.5 once these rows land), old-version save fixtures | 3.4 | 1 | To write |
 | 5 | Transparency: `*_breakdown()` for every multiplier, getters computed from breakdowns, `StatsBreakdown` screen, exact current → next values on cards | 3.5 | 1 | To write |
@@ -22,3 +22,13 @@ The spec has 8 workstreams. Each gets its own implementation plan, written in fu
 - `Settings.path` comment is inaccurate: tests redirect it, then call `load_settings()`.
 - Unknown setting keys are only guarded by `assert` (stripped in release builds).
 - Link buttons use Godot's default grey button style: add a card style to `UIKit.button`.
+
+## Deferred minors from Plan 2's review
+
+- Throttles: `MINE_HOLD_INTERVAL` is 0.35 s, so the 60 ms `mine_hit` / 80 ms light-haptic throttles only catch very fast tapping; heavy haptic and `node_break` have none. Consider ≈90–100 ms / ≈150 ms / 80 ms.
+- Worker-XP level-ups chime without a player action, and multi-level gains stack `level_up` sounds: play once after `_gain_xp`'s loop.
+- Cap live `BurstFX` (≈12) for continuous on-screen worker breaks.
+- `play_sfx` resolves paths before the throttle check: cache the resolved path per id.
+- Set `edit/loop_mode=Forward` in the music `.wav.import` files (runtime looping stays as the `.ogg` fallback).
+- Delete a `.wav` placeholder once its real `.ogg` is added (note it in the generator).
+- UIKit buttons that play their own sound (craft, purchase) also click: suppress the click on those.
