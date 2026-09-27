@@ -79,14 +79,6 @@ const C_CARD     := Color(0.13, 0.14, 0.20)
 const C_BORDER   := Color(0.20, 0.22, 0.32)
 const C_GOLD     := Color(1.00, 0.78, 0.20)
 const C_GEM      := Color(0.40, 0.85, 1.00)
-const C_TIMBER     := Color(0.82, 0.57, 0.25)
-const C_STONE      := Color(0.70, 0.70, 0.76)
-const C_LUMBER     := Color(0.95, 0.72, 0.30)
-const C_CONCRETE   := Color(0.55, 0.55, 0.62)
-const C_SAND       := Color(0.88, 0.78, 0.45)
-const C_STEEL_ORE  := Color(0.60, 0.65, 0.72)
-const C_GLASS      := Color(0.55, 0.88, 0.95)
-const C_STEEL_BEAM := Color(0.45, 0.52, 0.65)
 
 const PANEL_TEX_PATH := "res://assets/sprites/ui/panel_grey_bolts_detail_a.svg"
 
@@ -137,14 +129,6 @@ const NODE_SPRITES: Dictionary = {
 	# "sand":      [ "res://assets/sprites/materials/sand_pit/..." ],
 	# "steel_ore": [ "res://assets/sprites/materials/steel_yard/..." ],
 }
-const C_CLAY       := Color(0.80, 0.48, 0.28)
-const C_COPPER_ORE := Color(0.72, 0.45, 0.20)
-const C_LIMESTONE  := Color(0.85, 0.82, 0.70)
-const C_BAUXITE    := Color(0.75, 0.38, 0.22)
-const C_BRICK      := Color(0.72, 0.28, 0.18)
-const C_COPPER_PIPE := Color(0.82, 0.58, 0.22)
-const C_PLASTER    := Color(0.88, 0.86, 0.76)
-const C_ALUMINIUM  := Color(0.76, 0.80, 0.88)
 const C_GREEN    := Color(0.25, 0.80, 0.42)
 const C_RED      := Color(0.85, 0.28, 0.28)
 const C_ACCENT   := Color(0.28, 0.62, 1.00)
@@ -947,7 +931,7 @@ func _build_hud() -> void:
 	cl.add_child(_lbl_cash)
 	_lbl_gems       = _hud_chip(cl, "◆ 0",      C_GEM,    _LOGO_W + chip_w * 1, chip_w)
 	_lbl_level      = _hud_chip(cl, "Lv.1",     C_ACCENT, _LOGO_W + chip_w * 2, chip_w)
-	_lbl_active_mat = _hud_chip(cl, "0\nTimber", C_TIMBER, _LOGO_W + chip_w * 3, chip_w)
+	_lbl_active_mat = _hud_chip(cl, "0\nTimber", MaterialDatabase.color("timber"), _LOGO_W + chip_w * 3, chip_w)
 
 	# Subtle vertical dividers between the 4 chips
 	for i in 3:
@@ -1301,7 +1285,7 @@ func _add_mat_popup(mat: String, amount: int) -> void:
 		lbl.position = Vector2(12.0, 580.0 - float(slot) * 32.0)
 		_mat_popup_labels[mat] = lbl
 		add_child(lbl)
-	lbl.text = "+%d %s" % [_mat_accum[mat], mat.capitalize()]
+	lbl.text = "+%d %s" % [_mat_accum[mat], MaterialDatabase.display_name(mat)]
 	# After 5 seconds idle, fade out and clean up
 	var tw := create_tween()
 	_mat_popup_tweens[mat] = tw
@@ -1338,7 +1322,7 @@ func _build_location_bar() -> void:
 	# Left accent stripe (colour changes with location)
 	var stripe      := ColorRect.new()
 	stripe.name      = "LocStripe"
-	stripe.color     = C_TIMBER
+	stripe.color     = MaterialDatabase.color("timber")
 	stripe.position  = Vector2(BX, BY)
 	stripe.size      = Vector2(4, BH)
 	cl.add_child(stripe)
@@ -1472,7 +1456,7 @@ func _rebuild_loc_picker_rows(card_w: float) -> void:
 		if unlocked:
 			# Material label
 			var mat_lbl      := Label.new()
-			mat_lbl.text      = mat.capitalize()
+			mat_lbl.text      = MaterialDatabase.display_name(mat)
 			mat_lbl.position  = Vector2(20, 50)
 			mat_lbl.size      = Vector2(card_w - 100, 28)
 			mat_lbl.add_theme_font_size_override("font_size", 18)
@@ -1589,7 +1573,7 @@ func _build_mine_area() -> void:
 	_next_unlock_widget.add_child(nu_bg)
 
 	var nu_top_bar := ColorRect.new()   # thin accent stripe at top
-	nu_top_bar.color    = C_TIMBER
+	nu_top_bar.color    = MaterialDatabase.color("timber")
 	nu_top_bar.name     = "TopBar"
 	nu_top_bar.position = Vector2(0, 0)
 	nu_top_bar.size     = Vector2(NW_W, 3)
@@ -1606,7 +1590,7 @@ func _build_mine_area() -> void:
 
 	# Progress box (e.g. "71 / 50")
 	_nu_prog_bg = ColorRect.new()
-	_nu_prog_bg.color    = C_TIMBER * Color(1, 1, 1, 0.25)
+	_nu_prog_bg.color    = MaterialDatabase.color("timber") * Color(1, 1, 1, 0.25)
 	_nu_prog_bg.position = Vector2(6, 24)
 	_nu_prog_bg.size     = Vector2(NW_W - 12, 22)
 	_next_unlock_widget.add_child(_nu_prog_bg)
@@ -2562,7 +2546,7 @@ func _build_crew_card(template: CrewMemberResource, idx: int) -> void:
 	# Rate label
 	var rate_lbl     := Label.new()
 	rate_lbl.text     = "%.1f %s/s at Lv.1" \
-		% [template.base_speed_bonus, template.material_type.capitalize()]
+		% [template.base_speed_bonus, MaterialDatabase.display_name(template.material_type)]
 	rate_lbl.position = Vector2(100, card_y + 50)
 	rate_lbl.size     = Vector2(SCREEN_W - 128, 28)
 	rate_lbl.add_theme_color_override("font_color", C_DIM)
@@ -2669,26 +2653,9 @@ func _build_craft_panel() -> void:
 	_craft_panel.add_child(inv_title)
 
 	# 16 materials: 8 raw (rows 1-2), 8 refined (rows 3-4)
-	var inv_defs: Array = [
-		["Timber",      C_TIMBER,     ],
-		["Stone",       C_STONE,      ],
-		["Sand",        C_SAND,       ],
-		["Steel Ore",   C_STEEL_ORE,  ],
-		["Clay",        C_CLAY,       ],
-		["Copper Ore",  C_COPPER_ORE, ],
-		["Limestone",   C_LIMESTONE,  ],
-		["Bauxite",     C_BAUXITE,    ],
-		["Lumber",      C_LUMBER,     ],
-		["Concrete",    C_CONCRETE,   ],
-		["Glass",       C_GLASS,      ],
-		["Steel Beam",  C_STEEL_BEAM, ],
-		["Brick",       C_BRICK,      ],
-		["Copper Pipe", C_COPPER_PIPE,],
-		["Plaster",     C_PLASTER,    ],
-		["Aluminium",   C_ALUMINIUM,  ],
-	]
+	var inv_ids := MaterialDatabase.all_ids()
 	var inv_cell_w := float(SCREEN_W - 28) / 4.0
-	for i in inv_defs.size():
+	for i in inv_ids.size():
 		var row_y: int
 		if   i < 4:  row_y = 112
 		elif i < 8:  row_y = 164
@@ -2696,13 +2663,13 @@ func _build_craft_panel() -> void:
 		else:        row_y = 276
 		var col   := i % 4
 		var lbl     := Label.new()
-		lbl.text     = "%s\n0" % inv_defs[i][0]
+		lbl.text     = "%s\n0" % MaterialDatabase.display_name(inv_ids[i])
 		lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		lbl.vertical_alignment   = VERTICAL_ALIGNMENT_CENTER
 		lbl.position = Vector2(14 + col * inv_cell_w, row_y)
 		lbl.size     = Vector2(inv_cell_w, 48)
 		lbl.add_theme_font_size_override("font_size", 14)
-		lbl.add_theme_color_override("font_color", inv_defs[i][1] as Color)
+		lbl.add_theme_color_override("font_color", MaterialDatabase.color(inv_ids[i]))
 		_craft_panel.add_child(lbl)
 		_craft_inv_lbls.append(lbl)
 
@@ -2754,23 +2721,13 @@ func _build_craft_panel() -> void:
 	vbox.custom_minimum_size = Vector2(SCREEN_W, 0)
 	scroll.add_child(vbox)
 
-	var recipes: Array = [
-		["timber",     "lumber",      3, C_LUMBER,      "Lumber",      "Timber"    ],
-		["stone",      "concrete",    3, C_CONCRETE,    "Concrete",    "Stone"     ],
-		["sand",       "glass",       3, C_GLASS,       "Glass",       "Sand"      ],
-		["steel_ore",  "steel_beam",  3, C_STEEL_BEAM,  "Steel Beam",  "Steel Ore" ],
-		["clay",       "brick",       3, C_BRICK,       "Brick",       "Clay"      ],
-		["copper_ore", "copper_pipe", 3, C_COPPER_PIPE, "Copper Pipe", "Copper Ore"],
-		["limestone",  "plaster",     3, C_PLASTER,     "Plaster",     "Limestone" ],
-		["bauxite",    "aluminium",   3, C_ALUMINIUM,   "Aluminium",   "Bauxite"   ],
-	]
-	for r: Array in recipes:
-		var raw_id:   String = r[0]
-		var ref_id:   String = r[1]
-		var cost:     int    = r[2]
-		var accent:   Color  = r[3]
-		var ref_name: String = r[4]
-		var raw_name: String = r[5]
+	for r: Dictionary in MaterialDatabase.get_recipes():
+		var raw_id:   String = r["raw"]
+		var ref_id:   String = r["refined"]
+		var cost:     int    = r["cost"]
+		var accent:   Color  = MaterialDatabase.color(ref_id)
+		var ref_name: String = MaterialDatabase.display_name(ref_id)
+		var raw_name: String = MaterialDatabase.display_name(raw_id)
 
 		var card      := ColorRect.new()
 		card.color     = C_CARD
@@ -2950,14 +2907,6 @@ func _build_skyline_panel() -> void:
 	_skyline_panel.add_child(_lbl_new_contract_locked)
 
 # ── Sell overlay panel ─────────────────────────────────────────────────────
-## Sell prices (cash per unit) — raw materials cheap, refined profitable
-const SELL_PRICES: Dictionary = {
-	"timber":      1, "stone":       1, "sand":        1, "steel_ore":   2,
-	"clay":        2, "copper_ore":  2, "limestone":   2, "bauxite":     3,
-	"lumber":      4, "concrete":    4, "glass":       6, "steel_beam":  8,
-	"brick":       6, "copper_pipe": 8, "plaster":     6, "aluminium":  10,
-}
-
 func _build_sell_panel() -> void:
 	_sell_panel         = CanvasLayer.new()
 	_sell_panel.name    = "SellPanel"
@@ -3004,22 +2953,11 @@ func _build_sell_panel() -> void:
 	vbox.custom_minimum_size = Vector2(SCREEN_W, 0)
 	scroll.add_child(vbox)
 
-	var mat_defs: Array = [
-		["timber",     "Timber",     C_TIMBER,    ],
-		["stone",      "Stone",      C_STONE,     ],
-		["sand",       "Sand",       C_SAND,      ],
-		["steel_ore",  "Steel Ore",  C_STEEL_ORE, ],
-		["clay",       "Clay",       C_CLAY,      ],
-		["copper_ore", "Copper Ore", C_COPPER_ORE,],
-		["limestone",  "Limestone",  C_LIMESTONE, ],
-		["bauxite",    "Bauxite",    C_BAUXITE,   ],
-	]
 
-	for md: Array in mat_defs:
-		var mid: String   = md[0]
-		var mname: String = md[1]
-		var accent: Color = md[2]
-		var price: int    = int(SELL_PRICES.get(mid, 1))
+	for mid: String in MaterialDatabase.raw_ids():
+		var mname: String = MaterialDatabase.display_name(mid)
+		var accent: Color = MaterialDatabase.color(mid)
+		var price: int    = MaterialDatabase.sell_price(mid)
 
 		var card      := ColorRect.new()
 		card.color     = C_CARD
@@ -4208,7 +4146,7 @@ func _on_sell_pressed(mat_id: String, qty: int) -> void:
 	if have <= 0:
 		return
 	var sell_qty: int = have if qty == -1 else mini(qty, have)
-	var price: int    = int(SELL_PRICES.get(mat_id, 1))
+	var price: int    = MaterialDatabase.sell_price(mat_id)
 	var earned: int   = sell_qty * price
 	GameState.materials[mat_id] = have - sell_qty
 	GameState.cash              += earned
@@ -4217,20 +4155,17 @@ func _on_sell_pressed(mat_id: String, qty: int) -> void:
 	_check_intro_tasks()
 	_update_sell_panel()
 	_update_hud()
-	_flash_feedback("Sold %d %s  +$ %d" % [sell_qty, mat_id.capitalize(), earned])
+	_flash_feedback("Sold %d %s  +$ %d" % [sell_qty, MaterialDatabase.display_name(mat_id), earned])
 
 func _on_sell_all_everything() -> void:
-	var all_mats: Array[String] = [
-		"timber", "stone", "sand",       "steel_ore",
-		"clay",   "copper_ore", "limestone", "bauxite",
-	]
+	var all_mats := MaterialDatabase.raw_ids()
 	var total_earned := 0
 	var total_sold   := 0
 	for mid: String in all_mats:
 		var have: int = GameState.materials.get(mid, 0)
 		if have <= 0:
 			continue
-		var price: int  = int(SELL_PRICES.get(mid, 1))
+		var price: int  = MaterialDatabase.sell_price(mid)
 		var earned: int = have * price
 		GameState.materials[mid] = 0
 		GameState.cash          += earned
@@ -4247,13 +4182,10 @@ func _on_sell_all_everything() -> void:
 	_flash_feedback("Sold %d items  +$ %s" % [total_sold, _fmt(total_earned)])
 
 func _update_sell_panel() -> void:
-	var mats: Array[String] = [
-		"timber", "stone", "sand",       "steel_ore",
-		"clay",   "copper_ore", "limestone", "bauxite",
-	]
+	var mats := MaterialDatabase.raw_ids()
 	for i in mats.size():
 		var have: int  = GameState.materials.get(mats[i], 0)
-		var price: int = int(SELL_PRICES.get(mats[i], 1))
+		var price: int = MaterialDatabase.sell_price(mats[i])
 		_sell_inv_lbls[i].text  = "Have: %s" % _fmt(have)
 		_sell_earn_lbls[i].text = "= $ %s" % _fmt(have * price)
 
@@ -4411,7 +4343,7 @@ func _update_upgrades_panel() -> void:
 					have = GameState.materials.get(mat, 0)
 				if have < needed:
 					can_afford = false
-				parts.append("%s %s" % [_fmt(needed), mat.capitalize()])
+				parts.append("%s %s" % [_fmt(needed), MaterialDatabase.display_name(mat)])
 			(card["cost_lbl"] as Label).text = "Cost: " + "  ·  ".join(parts)
 			(card["cost_lbl"] as Label).add_theme_color_override(
 				"font_color", C_GOLD if can_afford else C_RED)
@@ -4618,7 +4550,7 @@ func _break_node(loc_id: String, node_idx: int) -> void:
 		_award_blueprint_fragment(BlueprintDatabase.mat_drop_id(mat))
 
 	if loc_id == GameState.active_location_id:
-		_flash_feedback("+%d %s   +%.0f XP" % [total_drop, mat.capitalize(), total_xp])
+		_flash_feedback("+%d %s   +%.0f XP" % [total_drop, MaterialDatabase.display_name(mat), total_xp])
 		_add_mat_popup(mat, total_drop)
 
 	# Mark slot as cleared (empty) — hide it
@@ -5252,8 +5184,8 @@ func _update_crew_panel() -> void:
 
 		var rate: float = tmpl.base_speed_bonus * float(level)
 		_crew_rate_labels[i].text = ("%.2f %s/s  (Lv.%d)" \
-			% [rate, tmpl.material_type.capitalize(), level]) if hired else \
-			("%.1f %s/s at Lv.1" % [tmpl.base_speed_bonus, tmpl.material_type.capitalize()])
+			% [rate, MaterialDatabase.display_name(tmpl.material_type), level]) if hired else \
+			("%.1f %s/s at Lv.1" % [tmpl.base_speed_bonus, MaterialDatabase.display_name(tmpl.material_type)])
 
 		_crew_level_labels[i].text = ("Level %d" % level) if hired else "Not hired"
 		_crew_level_labels[i].add_theme_color_override(
@@ -5482,21 +5414,11 @@ func _on_craft_all(raw_id: String, ref_id: String, cost: int) -> void:
 	_update_craft_panel()
 
 func _on_craft_all_everything() -> void:
-	var RECIPES: Array = [
-		["timber",     "lumber",      3],
-		["stone",      "concrete",    3],
-		["sand",       "glass",       3],
-		["steel_ore",  "steel_beam",  3],
-		["clay",       "brick",       3],
-		["copper_ore", "copper_pipe", 3],
-		["limestone",  "plaster",     3],
-		["bauxite",    "aluminium",   3],
-	]
 	var total_made := 0
-	for r: Array in RECIPES:
-		var raw_id: String = r[0]
-		var ref_id: String = r[1]
-		var cost:   int    = r[2]
+	for r: Dictionary in MaterialDatabase.get_recipes():
+		var raw_id: String = r["raw"]
+		var ref_id: String = r["refined"]
+		var cost:   int    = r["cost"]
 		var have: int = GameState.materials.get(raw_id, 0)
 		var made: int = int(have / float(cost))
 		if made <= 0: continue
@@ -5521,33 +5443,21 @@ func _on_craft_all_everything() -> void:
 	_flash_feedback("Crafted %d items!" % total_made)
 
 func _update_craft_panel() -> void:
-	var inv_mats: Array[String] = [
-		"timber", "stone", "sand", "steel_ore",
-		"clay", "copper_ore", "limestone", "bauxite",
-		"lumber", "concrete", "glass", "steel_beam",
-		"brick", "copper_pipe", "plaster", "aluminium",
-	]
-	var inv_names: Array[String] = [
-		"Timber", "Stone", "Sand", "Steel Ore",
-		"Clay", "Copper Ore", "Limestone", "Bauxite",
-		"Lumber", "Concrete", "Glass", "Steel Beam",
-		"Brick", "Copper Pipe", "Plaster", "Aluminium",
-	]
+	var inv_mats := MaterialDatabase.all_ids()
 	for i in inv_mats.size():
 		if i < _craft_inv_lbls.size():
-			_craft_inv_lbls[i].text = "%s\n%s" % [inv_names[i], _fmt(GameState.materials.get(inv_mats[i], 0))]
-	var raw_ids: Array[String] = ["timber","stone","sand","steel_ore","clay","copper_ore","limestone","bauxite"]
-	var ref_ids: Array[String] = ["lumber","concrete","glass","steel_beam","brick","copper_pipe","plaster","aluminium"]
-	var costs:   Array[int]    = [3, 3, 3, 3, 3, 3, 3, 3]
-	for i in raw_ids.size():
-		var have: int     = GameState.materials.get(raw_ids[i], 0)
-		var can_make: int = int(have / float(costs[i]))
+			_craft_inv_lbls[i].text = "%s\n%s" % [MaterialDatabase.display_name(inv_mats[i]), _fmt(GameState.materials.get(inv_mats[i], 0))]
+	var recipes := MaterialDatabase.get_recipes()
+	for i in recipes.size():
+		var cost: int     = recipes[i]["cost"]
+		var have: int     = GameState.materials.get(recipes[i]["raw"], 0)
+		var can_make: int = int(have / float(cost))
 		if i < _craft_yield_lbls.size():
 			_craft_yield_lbls[i].text = "Will make: %s" % _fmt(can_make)
 		if i < _craft1_btns.size():
-			_craft1_btns[i].disabled   = have < costs[i]
+			_craft1_btns[i].disabled   = have < cost
 		if i < _craftall_btns.size():
-			_craftall_btns[i].disabled = have < costs[i]
+			_craftall_btns[i].disabled = have < cost
 
 func _update_shop_panel() -> void:
 	_lbl_shop_gems.text      = "◆ %d  Gems" % GameState.gems
@@ -5861,8 +5771,8 @@ func _update_missions_panel() -> void:
 		# Accent colour by type
 		var accent: Color = C_GOLD
 		match m["type"]:
-			"break_nodes":     accent = C_STONE
-			"craft_items":     accent = C_LUMBER
+			"break_nodes":     accent = MaterialDatabase.color("stone")
+			"craft_items":     accent = MaterialDatabase.color("lumber")
 			"complete_stages": accent = C_GOLD
 			"sell_cash":       accent = C_GOLD
 			"collect_mat":     accent = _mat_color(m.get("mat", ""))
@@ -7157,7 +7067,7 @@ func _update_next_unlock_badge() -> void:
 func _update_mine_mat_label() -> void:
 	var loc_data := BuildDatabase.get_location(GameState.active_location_id)
 	var mat: String = loc_data.get("material", "timber")
-	_lbl_mat_count.text = "%s: %s" % [mat.capitalize(), _fmt(GameState.materials.get(mat, 0))]
+	_lbl_mat_count.text = "%s: %s" % [MaterialDatabase.display_name(mat), _fmt(GameState.materials.get(mat, 0))]
 	_lbl_mat_count.add_theme_color_override("font_color", _mat_color(mat))
 
 func _update_build_panel() -> void:
@@ -7255,7 +7165,7 @@ func _update_build_panel() -> void:
 
 				var row_lbl     := Label.new()
 				var tick        := " ✓" if have >= need else ""
-				row_lbl.text     = "%s: %s / %s%s" % [mat.capitalize(), _fmt(have), _fmt(need), tick]
+				row_lbl.text     = "%s: %s / %s%s" % [MaterialDatabase.display_name(mat), _fmt(have), _fmt(need), tick]
 				row_lbl.custom_minimum_size = Vector2(SCREEN_W - 40, 36)
 				row_lbl.add_theme_color_override("font_color", C_GREEN if have >= need else accent)
 				_build_reqs_box.add_child(row_lbl)
@@ -7310,21 +7220,7 @@ func _fmt(n: int) -> String:
 	return "%d" % n
 
 func _mat_color(mat_id: String) -> Color:
-	match mat_id:
-		"timber":     return C_TIMBER
-		"stone":      return C_STONE
-		"sand":       return C_SAND
-		"steel_ore":  return C_STEEL_ORE
-		"clay":       return C_CLAY
-		"copper_ore": return C_COPPER_ORE
-		"limestone":  return C_LIMESTONE
-		"bauxite":    return C_BAUXITE
-		"lumber":     return C_LUMBER
-		"concrete":   return C_CONCRETE
-		"glass":      return C_GLASS
-		"steel_beam": return C_STEEL_BEAM
-		"copper_pipe":return C_COPPER_PIPE
-		_:            return C_TEXT
+	return MaterialDatabase.color(mat_id)
 
 func _tier_colour(tier_id: String) -> Color:
 	match tier_id:
@@ -7576,21 +7472,10 @@ func _show_offline_popup(summary: Dictionary) -> void:
 	else:
 		_lbl_offline_time.text = "You were away for %d minutes" % mins
 
-	# Material accent colour map
-	var mat_cols := {
-		"timber":     C_TIMBER,
-		"stone":      C_STONE,
-		"lumber":     C_LUMBER,
-		"concrete":   C_CONCRETE,
-		"sand":       C_SAND,
-		"steel_ore":  C_STEEL_ORE,
-		"glass":      C_GLASS,
-		"steel_beam": C_STEEL_BEAM,
-	}
 
 	for mat: String in summary.gains:
 		var amount := int(summary.gains[mat])
-		var col: Color = mat_cols.get(mat, C_GOLD)
+		var col: Color = MaterialDatabase.color(mat)
 
 		var row := HBoxContainer.new()
 		row.custom_minimum_size = Vector2(0, 42)
@@ -7608,7 +7493,7 @@ func _show_offline_popup(summary: Dictionary) -> void:
 
 		# Material name
 		var name_lbl := Label.new()
-		name_lbl.text                  = mat.replace("_", " ").capitalize()
+		name_lbl.text                  = MaterialDatabase.display_name(mat)
 		name_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		name_lbl.vertical_alignment    = VERTICAL_ALIGNMENT_CENTER
 		name_lbl.add_theme_font_size_override("font_size", 16)

@@ -195,7 +195,7 @@ func reward_label(m: Dictionary) -> String:
 	return "  ".join(parts)
 
 func _mat_name(mat: String) -> String:
-	return mat.replace("_", " ").capitalize()
+	return MaterialDatabase.display_name(mat)
 
 func _fmt(n: int) -> String:
 	if n >= 1_000_000: return "%.1fM" % (float(n) / 1_000_000.0)

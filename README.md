@@ -24,7 +24,7 @@ A mobile idle/incremental construction tycoon game built with **Godot 4.6** and 
 ## Tech Highlights
 
 - **Engine:** Godot 4.6 (GL Compatibility renderer, mobile-first: 720×1280 portrait, DPI-aware UI scaling)
-- **Architecture:** autoload singletons for game state, save/load, offline progress, and data-driven content databases (builds, upgrades, missions, blueprints, skills, inspections, trade shows, chests)
+- **Architecture:** autoload singletons for game state, save/load, offline progress, and data-driven content databases (materials & recipes, builds, upgrades, missions, blueprints, skills, inspections, trade shows, chests)
 - **Data-driven design:** building tiers, stages, materials and crew defined as Godot `Resource` classes
 - **Persistence:** custom save system with versioning and prestige-safe permanent unlocks
 - **Platform target:** Android (exports configured), runs on desktop for development

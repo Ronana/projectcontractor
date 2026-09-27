@@ -368,6 +368,45 @@ func test_ui_built_after_startup_gets_font_and_scale() -> void:
 		"late label uses Rajdhani Bold (got %s)" % (font.resource_path if font else "none"))
 	_expect_eq(lbl.get_theme_font_size("font_size"), 33, "late label font 22 × UI_SCALE 1.5")
 
+# ── Materials ───────────────────────────────────────────────────────────────
+
+const RAW_IDS     := ["timber", "stone", "sand", "steel_ore", "clay", "copper_ore", "limestone", "bauxite"]
+const REFINED_IDS := ["lumber", "concrete", "glass", "steel_beam", "brick", "copper_pipe", "plaster", "aluminium"]
+
+func test_every_material_has_its_own_colour() -> void:
+	var missing: Array = []
+	for id: String in RAW_IDS + REFINED_IDS:
+		if _main._mat_color(id) == _main.C_TEXT:
+			missing.append(id)
+	_expect(missing.is_empty(), "materials falling back to plain text colour: %s" % str(missing))
+
+func test_sell_all_sells_raw_materials_at_their_price() -> void:
+	GS.materials = {"timber": 10, "bauxite": 4, "lumber": 5}
+	var cash_before: int = GS.cash
+	_main._on_sell_all_everything()
+	_expect_eq(GS.cash - cash_before, 10 * 1 + 4 * 3, "timber $1 + bauxite $3 each")
+	_expect_eq(int(GS.materials.get("lumber", 0)), 5, "refined materials are not sold")
+
+func test_craft_all_turns_three_raw_into_one_refined() -> void:
+	GS.materials = {"timber": 7, "bauxite": 3}
+	_main._on_craft_all_everything()
+	_expect_eq(int(GS.materials.get("timber", 0)), 1, "timber left over")
+	_expect_eq(int(GS.materials.get("lumber", 0)), 2, "lumber made")
+	_expect_eq(int(GS.materials.get("aluminium", 0)), 1, "aluminium made")
+
+func test_material_database_matches_locations_and_recipes() -> void:
+	var MD: Node = root.get_node_or_null("MaterialDatabase")
+	_expect(MD != null, "MaterialDatabase autoload exists")
+	if MD == null:
+		return
+	_expect_eq(MD.raw_ids(), RAW_IDS, "raw materials in location order")
+	_expect_eq(MD.refined_ids(), REFINED_IDS, "refined materials in recipe order")
+	var mined: Array = BD.LOCATION_ORDER.map(func(l: String) -> String: return BD.get_location(l)["material"])
+	_expect_eq(mined, RAW_IDS, "each location mines the matching raw material")
+	for r: Dictionary in MD.get_recipes():
+		_expect(r["raw"] in RAW_IDS and r["refined"] in REFINED_IDS and int(r["cost"]) > 0,
+			"recipe %s → %s is valid" % [r["raw"], r["refined"]])
+
 # ── Exported builds ─────────────────────────────────────────────────────────
 
 ## An exported PCK holds "frame.png.import" + the imported .ctex, but not the

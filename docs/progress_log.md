@@ -12,6 +12,7 @@
 - **UI built after startup is styled**: the Rajdhani font and `UI_SCALE` pass only touched nodes that existed at the end of `_ready()`, so rebuilt panel rows, popups, the intro strip and the consent panel used the default font at unscaled sizes. `_apply_global_font()` now styles each Label/Button once (marked with `ui_styled` meta) and listens to `SceneTree.node_added` to style later ones at the end of the frame. `_apply_global_font_scale()` merged into it.
 - **Dead code removed**: `_show_chest_popup`, `_on_build_panel_opened`, `_on_skyline_new_contract_close` (never called) and the no-op `_update_chest_btn` / `_wire_scroll_drag` plus their 10 call sites (~130 lines).
 - **Tests**: the runner now awaits each test so tests can wait for a frame. 23 tests, run on Godot 4.7.2.
+- **MaterialDatabase autoload** (branch `refactor/material-database`): one table of the 16 materials (id, name, tier, sell price, colour) and the 8 recipes. Replaces 10 hand-kept copies in `Main.gd` (craft inventory grid, craft recipe rows, craft-all recipes, craft panel refresh, `SELL_PRICES`, sell panel cards, two raw-material lists, `_mat_color()`, offline popup colours), the 16 `C_<material>` colour constants, and ad-hoc `capitalize()` material names. Fixes two bugs the copies had drifted into: brick, plaster and aluminium had no colour in `_mat_color()`, and the offline earnings popup only coloured 8 of 16 materials. Removed the unused `MaterialResource` class. 27 tests.
 
 ### Next Step
 - Install a debug APK on the S24 and confirm the animated menu/chest icons play.
