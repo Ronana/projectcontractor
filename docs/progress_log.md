@@ -1,5 +1,14 @@
 # Project Contractor — Progress Log
 
+## Session 12 — 2026-09-27
+
+### Completed
+- **Direction**: brainstormed the launch direction: a community-first Play Store release in the spirit of Idle Obelisk Miner (dev transparency, deep theorycrafting, player-driven updates, fair F2P; IAP only, no ads). Chose an early community beta. Spec: `docs/superpowers/specs/2026-09-27-beta-ready-milestone-design.md`; plans: `docs/superpowers/plans/`.
+- **Beta-ready Plan 1 (settings foundations)**: `Settings` autoload storing sound, music and haptics in `user://settings.cfg` (separate from the save; bad values fall back to defaults; one write per frame). New `SFX` / `Music` audio buses follow the volume settings. `UIKit` holds the palette and shared panel/label/button helpers (Main.gd palette constants alias it). New Settings screen (`scenes/ui/SettingsPanel.*`) in the MORE menu: volume sliders, vibration toggle, community links ("coming soon" until URLs exist), version 0.1.0 and credits. 43 tests.
+
+### Next Step
+- Beta-ready Plan 2: audio and game feel (`AudioManager`, SFX hooks, haptics, particles).
+
 ## Session 11 — 2026-09-27
 
 ### Completed

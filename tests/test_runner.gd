@@ -337,6 +337,7 @@ func test_site_reputation_description_matches_stage_cash_effect() -> void:
 ## S24 Ultra in keep_width mode: the logical viewport is 720 × ~1544.
 func test_stats_panel_fills_tall_screen() -> void:
 	var old_panel: CanvasLayer = _main._stats_panel
+	var old_rows: Array = _main._stats_rows.duplicate()
 	var old_h: int = _main.SCREEN_H
 	_main.SCREEN_H = 1544
 	_main._build_stats_panel()
@@ -350,6 +351,7 @@ func test_stats_panel_fills_tall_screen() -> void:
 		"panel centred vertically (top gap %.0f, bottom gap %.0f)" % [top_gap, bottom_gap])
 	layer.free()
 	_main._stats_panel = old_panel
+	_main._stats_rows = old_rows  # drop rows that pointed at the freed labels
 	_main.SCREEN_H = old_h
 
 # ── UI built after startup ──────────────────────────────────────────────────
@@ -500,6 +502,62 @@ func test_ui_kit_button_has_press_animation() -> void:
 func test_main_palette_comes_from_ui_kit() -> void:
 	_expect_eq(_main.C_GOLD, UIKit.C_GOLD, "Main.C_GOLD aliases UIKit")
 	_expect_eq(_main.C_BG, UIKit.C_BG, "Main.C_BG aliases UIKit")
+
+# ── Settings screen ─────────────────────────────────────────────────────────
+
+func test_settings_opens_from_menu_and_closes_other_panels() -> void:
+	_main._on_menu_stats()
+	_main._on_menu_settings()
+	_expect(_main._settings_panel.visible, "settings panel open")
+	_expect(not _main._stats_panel.visible, "stats panel closed")
+	_main._settings_panel.visible = false
+
+func test_settings_controls_change_preferences() -> void:
+	var p = _main._settings_panel
+	p._sound_slider.value = 25
+	p._music_slider.value = 40
+	p._haptics_toggle.button_pressed = false
+	_expect_eq(ST.sound_volume(), 25, "sound slider → setting")
+	_expect_eq(ST.music_volume(), 40, "music slider → setting")
+	_expect_eq(ST.haptics_enabled(), false, "haptics toggle → setting")
+	await process_frame  # let the queued save finish inside this test
+
+func test_settings_refresh_shows_saved_values() -> void:
+	ST.set_value("music_volume", 10)
+	ST.set_value("haptics", false)
+	var p = _main._settings_panel
+	p.refresh()
+	_expect_eq(p._music_slider.value, 10.0, "music slider shows saved value")
+	_expect_eq(p._haptics_toggle.button_pressed, false, "haptics toggle shows saved value")
+	await process_frame
+
+func test_settings_links_without_url_are_coming_soon() -> void:
+	var p = _main._settings_panel
+	for id: String in ["discord", "feedback", "privacy"]:
+		var btn: Button = p._link_btns[id]
+		_expect(btn.disabled and "coming soon" in btn.text.to_lower(),
+			"%s link disabled until a URL is set (text: %s)" % [id, btn.text])
+
+func test_settings_link_that_fails_to_open_shows_its_url() -> void:
+	var p = _main._settings_panel
+	var btn := Button.new()
+	btn.text = "Join the Discord"
+	p._open_link("https://discord.gg/example", btn, func(_url: String) -> Error: return ERR_CANT_OPEN)
+	_expect_eq(btn.text, "https://discord.gg/example", "URL shown so the player can copy it")
+	btn.free()
+
+func test_settings_shows_version() -> void:
+	_expect_eq(ProjectSettings.get_setting("application/config/version", ""), "0.1.0", "project version set")
+	_expect("0.1.0" in _main._settings_panel._version_lbl.text, "version label shows 0.1.0")
+
+func test_settings_panel_fills_tall_screen() -> void:
+	var p = load("res://scenes/ui/SettingsPanel.tscn").instantiate()
+	root.add_child(p)
+	p.build(Vector2(720, 1544), 100.0)
+	_expect_eq((p.get_node("Background") as ColorRect).size, Vector2(720, 1544), "settings covers tall screen")
+	var content: Control = p.get_node("Content")
+	_expect_eq(content.position.y + content.size.y, 1444.0, "content stops above the bottom bar")
+	p.free()
 
 # ── Exported builds ─────────────────────────────────────────────────────────
 

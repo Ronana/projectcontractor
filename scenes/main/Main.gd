@@ -14,6 +14,7 @@ extends Node2D
 
 # ── Constants ──────────────────────────────────────────────────────────────
 const SCREEN_W     := 720
+const SETTINGS_PANEL_SCENE := preload("res://scenes/ui/SettingsPanel.tscn")
 var HUD_H        := 110
 var BOTTOM_BAR_H := 100
 var LOC_BAR_H    := 76
@@ -330,6 +331,7 @@ var _boost_strip_timer:     float = 0.0
 
 # ── Stats panel refs ─────────────────────────────────────────────────────────
 var _stats_panel: CanvasLayer
+var _settings_panel: SettingsPanel
 var _stats_rows:  Array = []   # Array of [label_node, value_node]
 
 # ── Trade Show panel refs ────────────────────────────────────────────────────
@@ -402,6 +404,7 @@ func _ready() -> void:
 	_build_missions_panel()
 	_build_tradeshow_panel()
 	_build_stats_panel()
+	_build_settings_panel()
 	MissionManager.missions_changed.connect(_update_missions_panel)
 	_build_toolbox_panel()
 	_build_toolbox_float_btn()
@@ -1878,6 +1881,7 @@ func _rebuild_menu_items() -> void:
 			["DELIVERY",   "📦", _on_menu_delivery_pallets, Callable(), "res://assets/sprites/ui/menu/delivery/"],
 			["CHEST",      "⬡",  _on_menu_vintage_chest,    Callable(), "res://assets/sprites/ui/menu/chest/"],
 			["STATS",      "∑",  _on_menu_stats,            Callable()],
+			["SETTINGS",   "⚙",  _on_menu_settings,         Callable(), "res://assets/imported/Settings Icon.png"],
 		]],
 	]
 
@@ -4017,6 +4021,7 @@ func _close_all_panels() -> void:
 	_delivery_pallet_panel.visible = false
 	_vintage_chest_panel.visible   = false
 	_stats_panel.visible           = false
+	_settings_panel.visible        = false
 	_menu_overlay.visible          = false
 	_loc_picker_panel.visible      = false
 	_pin_panel.visible             = false
@@ -6411,6 +6416,16 @@ func _on_menu_stats() -> void:
 	_close_all_panels()
 	_update_stats_panel()
 	_stats_panel.visible = true
+
+func _build_settings_panel() -> void:
+	_settings_panel = SETTINGS_PANEL_SCENE.instantiate()
+	add_child(_settings_panel)
+	_settings_panel.build(Vector2(SCREEN_W, SCREEN_H), BOTTOM_BAR_H)
+
+func _on_menu_settings() -> void:
+	_close_all_panels()
+	_settings_panel.refresh()
+	_settings_panel.visible = true
 
 # ══════════════════════════════════════════════════════════════════════════
 # Toolbox Panel
