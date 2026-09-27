@@ -694,6 +694,22 @@ func test_android_export_can_vibrate() -> void:
 	_expect_eq(cfg.load("res://export_presets.cfg"), OK, "export presets readable")
 	_expect_eq(cfg.get_value("preset.0.options", "permissions/vibrate", false), true, "VIBRATE permission enabled")
 
+# ── Particles ───────────────────────────────────────────────────────────────
+
+func test_burst_fx_spawns_and_frees_itself() -> void:
+	var parent := Node2D.new()
+	root.add_child(parent)
+	var fx := BurstFX.spawn(parent, Vector2(10, 20), Color.RED, 12)
+	_expect(fx.get_parent() == parent, "added to the parent")
+	_expect(fx.emitting and fx.one_shot, "one-shot burst emitting")
+	_expect_eq(fx.amount, 12, "particle count")
+	_expect_eq(fx.color, Color.RED, "particle colour")
+	_expect_eq(fx.position, Vector2(10, 20), "position")
+	var ref: WeakRef = weakref(fx)
+	await create_timer(fx.lifetime + 0.5).timeout
+	_expect(ref.get_ref() == null, "burst frees itself when done")
+	parent.free()
+
 # ── Exported builds ─────────────────────────────────────────────────────────
 
 ## An exported PCK holds "frame.png.import" + the imported .ctex, but not the
