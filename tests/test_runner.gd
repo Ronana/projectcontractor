@@ -22,6 +22,8 @@ var BPD: Node
 var OPC: Node
 var MM: Node
 var ST: Node
+var AM: Node
+var _sfx_ids: Array = []  # sound effect ids played during the current test
 var _main: Node
 
 var _passed := 0
@@ -41,6 +43,8 @@ func _initialize() -> void:
 	MM  = root.get_node("MissionManager")
 	ST  = root.get_node("Settings")
 	ST.path = TEST_SETTINGS  # never touch the player's real settings
+	AM  = root.get_node("AudioManager")
+	AM.sfx_played.connect(func(id: String) -> void: _sfx_ids.append(id))
 	SM.save_path = TEST_SAVE
 	DirAccess.make_dir_recursive_absolute(TEST_DIR)
 	_wipe_test_files()
@@ -81,6 +85,7 @@ func _fresh() -> void:
 	_wipe_test_files()
 	SM.load_game()  # no save file → fresh state
 	ST.load_settings()  # no settings file → defaults
+	_sfx_ids.clear()
 
 func _wipe_test_files() -> void:
 	for f in DirAccess.get_files_at(TEST_DIR):
@@ -591,6 +596,103 @@ func test_settings_controls_scale_with_ui_scale() -> void:
 	var gap: float = p._credits_lbl.position.y - p._version_lbl.position.y
 	_expect(gap >= 38.0 * 1.5, "version and credits don't overlap at 1.5× (gap %.0f)" % gap)
 	p.free()
+
+# ── Audio ───────────────────────────────────────────────────────────────────
+
+func test_every_sfx_and_music_track_has_a_sound() -> void:
+	for id: String in AM.SFX_IDS:
+		_expect(AM._stream_for(AM.sfx_dir, id) != null, "sound for %s" % id)
+	for id: String in AM.MUSIC_IDS:
+		_expect(AM._stream_for(AM.music_dir, id) != null, "music for %s" % id)
+
+func test_play_sfx_uses_a_pool_player() -> void:
+	AM._last_ms.clear()
+	_expect(AM.play_sfx("node_break"), "known sound plays")
+	_expect_eq(_sfx_ids, ["node_break"], "sfx_played reports it")
+	var used: Array = AM._pool.filter(func(p: AudioStreamPlayer) -> bool:
+		return p.stream != null and p.stream.resource_path.get_file().get_basename() == "node_break")
+	_expect(not used.is_empty(), "a pool player holds node_break")
+	_expect(AM._pool.all(func(p: AudioStreamPlayer) -> bool: return p.bus == &"SFX"), "pool plays on the SFX bus")
+
+func test_unknown_or_missing_sfx_is_skipped() -> void:
+	_expect(not AM.play_sfx("no_such_sound"), "unknown id skipped")
+	var old_dir: String = AM.sfx_dir
+	AM.sfx_dir = "res://no_such_dir/"
+	AM._cache.clear()
+	_expect(not AM.play_sfx("craft"), "missing file skipped")
+	AM.sfx_dir = old_dir
+	AM._cache.clear()
+	_expect(_sfx_ids.is_empty(), "nothing reported as played")
+
+func test_ogg_replaces_wav_placeholder() -> void:
+	var dir := TEST_DIR + "/audio/"
+	DirAccess.make_dir_recursive_absolute(dir)
+	_write_text(dir + "craft.wav", "x")
+	_expect(AM._resolve_path(dir, "craft").ends_with("craft.wav"), "wav used when it's the only file")
+	_write_text(dir + "craft.ogg", "x")
+	_expect(AM._resolve_path(dir, "craft").ends_with("craft.ogg"), "ogg preferred over wav")
+	_expect_eq(AM._resolve_path(dir, "error"), "", "no file → empty path")
+	for f in DirAccess.get_files_at(dir):
+		DirAccess.remove_absolute(dir + f)
+	DirAccess.remove_absolute(dir)
+
+func test_rapid_mine_hits_are_throttled() -> void:
+	AM._last_ms.clear()
+	_expect(AM.play_sfx("mine_hit"), "first hit plays")
+	_expect(not AM.play_sfx("mine_hit"), "second hit in the same instant is skipped")
+	_expect(AM.play_sfx("craft"), "other sounds aren't throttled by it")
+
+func test_many_sounds_at_once_reuse_the_pool() -> void:
+	AM._last_ms.clear()
+	var ids := ["craft", "chest_open", "level_up", "stage_complete"]
+	var played := 0
+	for i in 20:
+		if AM.play_sfx(ids[i % 4]):
+			played += 1
+	_expect_eq(played, 20, "every request plays (the oldest voice is reused)")
+	_expect_eq(AM._pool.size(), AM.POOL_SIZE, "the pool doesn't grow")
+
+func test_music_crossfades_and_ignores_repeats() -> void:
+	_expect(AM.play_music("music_calm"), "calm track starts")
+	var first: AudioStreamPlayer = AM._music_active
+	_expect(AM.play_music("music_calm"), "repeat request succeeds")
+	_expect(AM._music_active == first, "repeat doesn't restart the track")
+	_expect(AM.play_music("music_main"), "switch to main")
+	_expect(AM._music_active != first, "crossfade uses the other player")
+	_expect(not AM.play_music("no_such_track"), "unknown track refused")
+	_expect_eq(AM.current_music, "music_main", "unknown track keeps the current one")
+	_expect(AM.play_music("music_calm"), "quick switch back to calm")
+	await create_timer(AM.MUSIC_FADE_S + 0.3).timeout
+	var active: AudioStreamPlayer = AM._music_active
+	var other: AudioStreamPlayer = AM._music_a if active == AM._music_b else AM._music_b
+	_expect(active.playing, "the current track is still playing after the quick switch")
+	_expect(not other.playing, "the faded-out track stopped")
+	_expect_eq(active.bus, &"Music", "music plays on the Music bus")
+	var wav := active.stream as AudioStreamWAV
+	_expect(wav == null or wav.loop_mode == AudioStreamWAV.LOOP_FORWARD, "music loops")
+	AM.play_music("music_main")  # leave the game's default track playing
+
+func test_haptics_respect_setting_and_throttle() -> void:
+	var calls: Array = []
+	var old_vibrate: Callable = AM.vibrate
+	AM.vibrate = func(ms: int) -> void: calls.append(ms)
+	AM._last_haptic_ms = -100000
+	ST.set_value("haptics", false)
+	_expect(not AM.haptic("heavy"), "no vibration when turned off")
+	ST.set_value("haptics", true)
+	_expect(AM.haptic("heavy"), "heavy vibration")
+	AM._last_haptic_ms = -100000
+	_expect(AM.haptic("light"), "light vibration")
+	_expect(not AM.haptic("light"), "light vibration repeated at once is throttled")
+	_expect(not AM.haptic("wobbly"), "unknown strength ignored")
+	_expect_eq(calls, [AM.HAPTIC_MS["heavy"], AM.HAPTIC_MS["light"]], "vibrate called with the right durations")
+	AM.vibrate = old_vibrate
+	await process_frame  # let the queued settings save finish inside this test
+
+func test_android_export_can_vibrate() -> void:
+	var cfg := ConfigFile.new()
+	_expect_eq(cfg.load("res://export_presets.cfg"), OK, "export presets readable")
+	_expect_eq(cfg.get_value("preset.0.options", "permissions/vibrate", false), true, "VIBRATE permission enabled")
 
 # ── Exported builds ─────────────────────────────────────────────────────────
 

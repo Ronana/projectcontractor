@@ -20,6 +20,7 @@ config/icon="res://icon.svg"
 
 GameState="*res://scripts/autoload/GameState.gd"
 Settings="*res://scripts/autoload/Settings.gd"
+AudioManager="*res://scripts/autoload/AudioManager.gd"
 BuildDatabase="*res://scripts/data/BuildDatabase.gd"
 MaterialDatabase="*res://scripts/autoload/MaterialDatabase.gd"
 SaveManager="*res://scripts/autoload/SaveManager.gd"
