@@ -5,9 +5,11 @@
 ### Completed
 - **Direction**: brainstormed the launch direction: a community-first Play Store release in the spirit of Idle Obelisk Miner (dev transparency, deep theorycrafting, player-driven updates, fair F2P; IAP only, no ads). Chose an early community beta. Spec: `docs/superpowers/specs/2026-09-27-beta-ready-milestone-design.md`; plans: `docs/superpowers/plans/`.
 - **Beta-ready Plan 1 (settings foundations)**: `Settings` autoload storing sound, music and haptics in `user://settings.cfg` (separate from the save; bad values fall back to defaults; one write per frame). New `SFX` / `Music` audio buses follow the volume settings. `UIKit` holds the palette and shared panel/label/button helpers (Main.gd palette constants alias it). New Settings screen (`scenes/ui/SettingsPanel.*`) in the MORE menu: volume sliders, vibration toggle, community links ("coming soon" until URLs exist), version 0.1.0 and credits. 43 tests.
+- **Beta-ready Plan 2 (audio and game feel)**: `AudioManager` autoload: 10 sound effects through an 8-voice pool (throttled `mine_hit`, pitch jitter), crossfading music loops, and haptic pulses that respect the Settings toggle (Android VIBRATE permission now on). `BurstFX` particle bursts on node breaks (material colour) and stage/building completion. Hooked into mining (player only; workers stay silent), crafting, selling, chests, level-ups, upgrades and UIKit buttons. Placeholder `.wav` audio from `tools/gen_placeholder_audio.py`; a real `.ogg` with the same name replaces it. 61 tests.
 
 ### Next Step
-- Beta-ready Plan 2: audio and game feel (`AudioManager`, SFX hooks, haptics, particles).
+- Replace placeholder audio with real SFX and two music loops (`assets/audio/`, same names, `.ogg`).
+- Beta-ready Plan 3: honest privacy (needs a contact email).
 
 ## Session 11 — 2026-09-27
 

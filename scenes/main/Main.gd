@@ -332,6 +332,7 @@ var _boost_strip_timer:     float = 0.0
 # ── Stats panel refs ─────────────────────────────────────────────────────────
 var _stats_panel: CanvasLayer
 var _settings_panel: SettingsPanel
+var _fx_layer: CanvasLayer  # screen-space particle bursts, above the HUD
 var _stats_rows:  Array = []   # Array of [label_node, value_node]
 
 # ── Trade Show panel refs ────────────────────────────────────────────────────
@@ -405,6 +406,7 @@ func _ready() -> void:
 	_build_tradeshow_panel()
 	_build_stats_panel()
 	_build_settings_panel()
+	_build_fx_layer()
 	MissionManager.missions_changed.connect(_update_missions_panel)
 	_build_toolbox_panel()
 	_build_toolbox_float_btn()
@@ -418,6 +420,7 @@ func _ready() -> void:
 	_apply_global_font()
 	_build_intro_strip()
 	_build_consent_panel()
+	AudioManager.play_music("music_main")
 
 var _ui_font_bold: FontFile
 var _ui_font_semi: FontFile
@@ -4122,6 +4125,7 @@ func _on_sell_all_everything() -> void:
 		total_earned            += earned
 		total_sold              += have
 	if total_sold <= 0:
+		AudioManager.play_sfx("error")
 		_flash_feedback("Nothing to sell!")
 		return
 	MissionManager.add_progress("sell_cash", "", total_earned)
@@ -4249,6 +4253,7 @@ func _on_upgrade_buy(upgrade_id: String) -> void:
 
 	_update_upgrades_panel()
 	_update_hud()
+	AudioManager.play_sfx("purchase_upgrade")
 	_flash_feedback("%s  Lv.%d!" % [u["name"], new_level])
 	_check_intro_tasks()
 
@@ -4438,28 +4443,42 @@ func _on_mine_hold_stop() -> void:
 	_mine_hold_active = false
 	_mine_hold_timer  = 0.0
 
-func _apply_node_damage(loc_id: String, dmg: float) -> void:
+## from_player is false for worker damage, which shows particles but makes no
+## sound or vibration (workers hit constantly, even when nobody is playing).
+func _apply_node_damage(loc_id: String, dmg: float, from_player: bool = true) -> void:
 	var nodes: Array = GameState.location_nodes.get(loc_id, [])
 	if nodes.is_empty():
 		return
+	var on_screen := loc_id == GameState.active_location_id
+	var mat: String = BuildDatabase.get_location(loc_id).get("material", "timber")
 	# Damage ALL active (non-cleared) nodes simultaneously.
 	var did_break := false
+	var did_hit   := false
 	for i in nodes.size():
 		var nd: Dictionary = nodes[i]
 		if nd.get("node_id", "") == "": continue   # cleared, waiting for wave
 		var new_hp: float = float(nd.get("hp", 0.0)) - dmg
 		if new_hp <= 0.0:
-			if loc_id == GameState.active_location_id and i < _node_visuals.size():
+			if on_screen and i < _node_visuals.size():
 				_spawn_dmg_number(_node_visuals[i]["container"].position, dmg)
+				_burst_at_node(i, mat)
 			_break_node(loc_id, i)
 			did_break = true
 		else:
 			nd["hp"] = new_hp
-			if loc_id == GameState.active_location_id:
+			did_hit  = true
+			if on_screen:
 				_flash_node_hit(i)
 				if i < _node_visuals.size():
 					_spawn_dmg_number(_node_visuals[i]["container"].position, dmg)
-	if loc_id == GameState.active_location_id and not did_break:
+	if on_screen and from_player:
+		if did_break:
+			AudioManager.play_sfx("node_break")
+			AudioManager.haptic("heavy")
+		elif did_hit:
+			AudioManager.play_sfx("mine_hit")
+			AudioManager.haptic("light")
+	if on_screen and not did_break:
 		_update_mine_hps(loc_id)
 
 func _break_node(loc_id: String, node_idx: int) -> void:
@@ -4704,6 +4723,7 @@ func _load_anim_frames(dir_path: String) -> Array:
 
 ## Full-screen chest-opening popup: animation centre-screen, rewards below.
 func _show_animated_opening_popup(anim_dir: String, reward_lines: Array, accent: Color) -> void:
+	AudioManager.play_sfx("chest_open")
 	if _chest_popup:
 		_chest_popup.queue_free()
 	_chest_popup       = CanvasLayer.new()
@@ -4832,6 +4852,7 @@ func _gain_xp(amount: float) -> void:
 	_update_xp_bar()
 
 func _on_level_up() -> void:
+	AudioManager.play_sfx("level_up")
 	# Upgrade any locations that now have a better node tier available.
 	# Spawn a fresh wave for each so HP is re-randomised at the new tier.
 	for loc_id: String in GameState.location_nodes.keys():
@@ -4891,7 +4912,7 @@ func _tick_workers(delta: float) -> void:
 		if _worker_dmg_accum[loc_id] >= 1.0:
 			var dmg := int(_worker_dmg_accum[loc_id])
 			_worker_dmg_accum[loc_id] -= float(dmg)
-			_apply_node_damage(loc_id, float(dmg))
+			_apply_node_damage(loc_id, float(dmg), false)
 
 func _worker_damage_rate(loc_id: String) -> float:
 	var rate := 0.0
@@ -4992,6 +5013,8 @@ func _complete_stage() -> void:
 		_complete_building()
 	else:
 		# No cooldown between stages — cooldown only applies after the full building is done
+		AudioManager.play_sfx("stage_complete")
+		_burst_screen(C_GOLD, 24)
 		_flash_feedback("Stage done!  +%s  +%d 💎" % [_fmt(reward), gem_reward])
 		_update_build_panel()
 		_update_hud()
@@ -4999,6 +5022,9 @@ func _complete_stage() -> void:
 func _complete_building() -> void:
 	var tier_id: String = GameState.current_building.get("tier_id", "shed")
 	GameState.skyline.append(tier_id)
+	AudioManager.play_sfx("building_complete")
+	AudioManager.haptic("heavy")
+	_burst_screen(C_GOLD, 60)
 
 	var rewards      := BuildDatabase.get_tier_rewards(tier_id)
 	var cash_reward: int = int(rewards.get("complete_cash", 500))
@@ -5339,6 +5365,7 @@ func _on_craft_one(raw_id: String, ref_id: String, cost: int) -> void:
 	# 20% chance: award a refined blueprint fragment
 	if randf() < 0.20:
 		_award_blueprint_fragment(BlueprintDatabase.craft_drop_id(ref_id))
+	AudioManager.play_sfx("craft")
 	_check_intro_tasks()
 	_update_craft_panel()
 func _on_craft_all(raw_id: String, ref_id: String, cost: int) -> void:
@@ -5360,6 +5387,7 @@ func _on_craft_all(raw_id: String, ref_id: String, cost: int) -> void:
 	for _j in made:
 		if randf() < 0.20:
 			_award_blueprint_fragment(BlueprintDatabase.craft_drop_id(ref_id))
+	AudioManager.play_sfx("craft")
 	_check_intro_tasks()
 	_update_craft_panel()
 
@@ -5386,8 +5414,10 @@ func _on_craft_all_everything() -> void:
 				_award_blueprint_fragment(BlueprintDatabase.craft_drop_id(ref_id))
 		total_made += made
 	if total_made <= 0:
+		AudioManager.play_sfx("error")
 		_flash_feedback("Nothing to craft!")
 		return
+	AudioManager.play_sfx("craft")
 	_check_intro_tasks()
 	_update_craft_panel()
 	_flash_feedback("Crafted %d items!" % total_made)
@@ -6371,6 +6401,21 @@ func _on_menu_settings() -> void:
 	_close_all_panels()
 	_settings_panel.refresh()
 	_settings_panel.visible = true
+
+func _build_fx_layer() -> void:
+	_fx_layer       = CanvasLayer.new()
+	_fx_layer.name  = "FXLayer"
+	_fx_layer.layer = 56
+	add_child(_fx_layer)
+
+## Material-coloured burst where a mine node sits.
+func _burst_at_node(slot_idx: int, mat: String) -> void:
+	var c: Node2D = _node_visuals[slot_idx]["container"]
+	BurstFX.spawn(c.get_parent(), c.position, MaterialDatabase.color(mat), 18)
+
+## Burst in the middle of the screen for completions.
+func _burst_screen(color: Color, amount: int) -> void:
+	BurstFX.spawn(_fx_layer, Vector2(SCREEN_W / 2.0, SCREEN_H * 0.45), color, amount)
 
 # ══════════════════════════════════════════════════════════════════════════
 # Toolbox Panel

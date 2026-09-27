@@ -142,6 +142,11 @@ static func wire_press_anim(btn: Button) -> void:
 		tw.tween_property(btn, "scale", Vector2(0.92, 0.92), 0.07).set_trans(Tween.TRANS_SINE)
 	)
 	btn.button_up.connect(func():
+		# Looked up at runtime: UIKit can be compiled before autoloads exist
+		# (e.g. by the headless test runner), so it can't name AudioManager.
+		var audio := btn.get_node_or_null(^"/root/AudioManager")
+		if audio:
+			audio.play_sfx("button")
 		btn.pivot_offset = btn.size / 2.0
 		var tw := btn.create_tween()
 		tw.tween_property(btn, "scale", Vector2(1.0, 1.0), 0.12)\

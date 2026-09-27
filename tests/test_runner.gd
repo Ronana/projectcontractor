@@ -597,6 +597,68 @@ func test_settings_controls_scale_with_ui_scale() -> void:
 	_expect(gap >= 38.0 * 1.5, "version and credits don't overlap at 1.5× (gap %.0f)" % gap)
 	p.free()
 
+# ── Game feel hooks ─────────────────────────────────────────────────────────
+
+func test_game_starts_main_music() -> void:
+	_expect_eq(AM.current_music, "music_main", "main music playing after startup")
+
+func test_breaking_a_node_plays_sound_and_bursts() -> void:
+	var loc: String = GS.active_location_id
+	_main._spawn_wave(loc)
+	AM._last_ms.clear()
+	var parent: Node = _main._node_visuals[0]["container"].get_parent()
+	var bursts := func() -> int: return parent.get_children().filter(func(c: Node) -> bool: return c is BurstFX).size()
+	var before: int = bursts.call()
+	_main._apply_node_damage(loc, 1.0e9)
+	_expect("node_break" in _sfx_ids, "a player break plays node_break (got %s)" % str(_sfx_ids))
+	_expect(bursts.call() > before, "particles burst at the node")
+	_main._spawn_wave(loc)
+	_sfx_ids.clear()
+	_main._apply_node_damage(loc, 1.0e9, false)
+	_expect(not "node_break" in _sfx_ids and not "mine_hit" in _sfx_ids,
+		"worker breaks are silent (got %s)" % str(_sfx_ids))
+
+func test_stage_and_building_completion_play_sounds() -> void:
+	var stages: int = BD.get_tier("shed").stages.size()
+	GS.current_building = {"tier_id": "shed", "stage_index": 0, "stage_progress": 0.0,
+		"stage_started": true, "build_started_at": _now(), "gem_skips_used": 0}
+	_main._complete_stage()
+	if stages > 1:
+		_expect("stage_complete" in _sfx_ids, "stage done sound (got %s)" % str(_sfx_ids))
+	GS.current_building["stage_index"] = stages - 1
+	GS.current_building["stage_started"] = true
+	_sfx_ids.clear()
+	_main._complete_stage()
+	_expect("building_complete" in _sfx_ids, "building done sound (got %s)" % str(_sfx_ids))
+	_expect(not "stage_complete" in _sfx_ids, "the last stage plays the building sound, not both")
+
+func test_crafting_chests_upgrades_and_level_ups_play_sounds() -> void:
+	AM._last_ms.clear()
+	GS.materials = {"timber": 3}
+	_main._on_craft_one("timber", "lumber", 3)
+	_expect("craft" in _sfx_ids, "craft sound")
+	_main._on_craft_all_everything()  # nothing left to craft
+	_expect("error" in _sfx_ids, "error sound when there's nothing to craft")
+	_main._open_vintage_chest()
+	_expect("chest_open" in _sfx_ids, "chest sound")
+	_main._on_level_up()
+	_expect("level_up" in _sfx_ids, "level-up sound")
+	GS.player_level = 99
+	GS.cash = 1_000_000_000
+	for id: String in root.get_node("MaterialDatabase").all_ids():
+		GS.materials[id] = 1_000_000
+	var uid: String = root.get_node("UpgradeDatabase").get_all()[0]["id"]
+	_main._on_upgrade_buy(uid)
+	_expect("purchase_upgrade" in _sfx_ids, "upgrade purchase sound (got %s)" % str(_sfx_ids))
+
+func test_ui_kit_buttons_click() -> void:
+	var btn := UIKit.button("OK", 18)
+	root.add_child(btn)
+	AM._last_ms.clear()
+	btn.button_up.emit()
+	_expect("button" in _sfx_ids, "button click sound")
+	btn.free()
+
 # ── Audio ───────────────────────────────────────────────────────────────────
 
 func test_every_sfx_and_music_track_has_a_sound() -> void:
