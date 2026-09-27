@@ -7,7 +7,7 @@ The spec has 8 workstreams. Each gets its own implementation plan, written in fu
 | # | Plan | Spec section | Depends on | Status |
 |---|---|---|---|---|
 | 1 | Settings foundations: `Settings` autoload + `settings.cfg`, SFX/Music buses, `UIKit`, Settings screen, version 0.1.0 | 3.1 | — | Done on `feat/settings-foundations` (`2026-09-27-beta-ready-01-settings-foundations.md`) |
-| 2 | Audio and game feel: `AudioManager` (SFX pool, music crossfade, haptics), placeholder SFX, `BurstFX` particles, hook points in `Main.gd` | 3.2 | 1 | To write |
+| 2 | Audio and game feel: `AudioManager` (SFX pool, music crossfade, haptics), placeholder SFX, `BurstFX` particles, hook points in `Main.gd` | 3.2 | 1 | Written: `2026-09-27-beta-ready-02-audio-and-feel.md` |
 | 3 | Honest privacy: consent text rewrite, `docs/privacy-policy.md` + GitHub Pages, privacy link wired into `Settings.links` | 3.3 | 1 | To write (needs Ronan's contact email) |
 | 4 | Save export/import: `SaveManager.export_code()` / `import_code()`, Settings screen section (wrap Settings content in a ScrollContainer: it no longer fits at UI_SCALE 1.5 once these rows land), old-version save fixtures | 3.4 | 1 | To write |
 | 5 | Transparency: `*_breakdown()` for every multiplier, getters computed from breakdowns, `StatsBreakdown` screen, exact current → next values on cards | 3.5 | 1 | To write |
