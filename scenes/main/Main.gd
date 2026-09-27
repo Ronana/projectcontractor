@@ -73,12 +73,12 @@ const SHORTCUT_DEFS: Array = [
 ]
 
 # ── Colour palette ─────────────────────────────────────────────────────────
-const C_BG       := Color(0.06, 0.07, 0.10)
-const C_PANEL    := Color(0.09, 0.10, 0.15, 0.98)
-const C_CARD     := Color(0.13, 0.14, 0.20)
-const C_BORDER   := Color(0.20, 0.22, 0.32)
-const C_GOLD     := Color(1.00, 0.78, 0.20)
-const C_GEM      := Color(0.40, 0.85, 1.00)
+const C_BG       := UIKit.C_BG
+const C_PANEL    := UIKit.C_PANEL
+const C_CARD     := UIKit.C_CARD
+const C_BORDER   := UIKit.C_BORDER
+const C_GOLD     := UIKit.C_GOLD
+const C_GEM      := UIKit.C_GEM
 
 const PANEL_TEX_PATH := "res://assets/sprites/ui/panel_grey_bolts_detail_a.svg"
 
@@ -132,11 +132,11 @@ const NODE_SPRITES: Dictionary = {
 const C_GREEN    := Color(0.25, 0.80, 0.42)
 const C_RED      := Color(0.85, 0.28, 0.28)
 const C_ACCENT   := Color(0.28, 0.62, 1.00)
-const C_TEXT     := Color(0.92, 0.92, 0.96)
-const C_DIM      := Color(0.50, 0.52, 0.60)
+const C_TEXT     := UIKit.C_TEXT
+const C_DIM      := UIKit.C_DIM
 const C_XP       := Color(0.70, 0.35, 1.00)  ## XP bar only
 ## Alert — costs, warnings, insufficient funds. Never decorative.
-const C_ALERT    := Color(1.00, 0.45, 0.15)
+const C_ALERT    := UIKit.C_ALERT
 
 # ── HUD refs ───────────────────────────────────────────────────────────────
 var _lbl_cash:       Label
@@ -7271,17 +7271,7 @@ func _make_animated_btn() -> Button:
 	return btn
 
 func _wire_btn_anim(btn: Button) -> void:
-	btn.button_down.connect(func():
-		btn.pivot_offset = btn.size / 2.0
-		var tw := create_tween()
-		tw.tween_property(btn, "scale", Vector2(0.92, 0.92), 0.07).set_trans(Tween.TRANS_SINE)
-	)
-	btn.button_up.connect(func():
-		btn.pivot_offset = btn.size / 2.0
-		var tw := create_tween()
-		tw.tween_property(btn, "scale", Vector2(1.0, 1.0), 0.12)\
-			.set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-	)
+	UIKit.wire_press_anim(btn)
 
 # For flat overlay buttons whose visuals live in sibling nodes, animate the
 # parent wrapper Control instead of the invisible button itself.

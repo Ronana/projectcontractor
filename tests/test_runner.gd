@@ -470,6 +470,37 @@ func test_audio_buses_follow_volume_settings() -> void:
 	_expect(AudioServer.is_bus_mute(music), "music muted at 0%")
 	await process_frame  # let the queued save finish inside this test
 
+# ── UI kit ──────────────────────────────────────────────────────────────────
+
+func test_ui_kit_panel_frame_fills_screen_and_closes() -> void:
+	var layer := CanvasLayer.new()
+	root.add_child(layer)
+	var content := UIKit.build_panel_frame(layer, Vector2(720, 1544), "TEST", UIKit.C_GOLD, 100.0)
+	var bg: ColorRect = layer.get_node("Background")
+	_expect_eq(bg.size, Vector2(720, 1544), "background covers the whole tall screen")
+	_expect_eq((layer.get_node("Title") as Label).text, "TEST", "title text")
+	_expect_eq(content.position.y, float(UIKit.HEADER_H + 1), "content starts below the header")
+	_expect_eq(content.position.y + content.size.y, 1544.0 - 100.0, "content stops above the bottom bar")
+	layer.visible = true
+	(layer.get_node("CloseButton") as Button).pressed.emit()
+	_expect(not layer.visible, "close button hides the panel")
+	layer.free()
+
+func test_ui_kit_button_has_press_animation() -> void:
+	var btn := UIKit.button("OK", 18)
+	root.add_child(btn)
+	btn.button_down.emit()
+	await create_timer(0.15).timeout
+	_expect(btn.scale.x < 1.0, "button squashes while held (scale %.2f)" % btn.scale.x)
+	btn.button_up.emit()
+	await create_timer(0.2).timeout
+	_expect(is_equal_approx(btn.scale.x, 1.0), "button springs back (scale %.2f)" % btn.scale.x)
+	btn.free()
+
+func test_main_palette_comes_from_ui_kit() -> void:
+	_expect_eq(_main.C_GOLD, UIKit.C_GOLD, "Main.C_GOLD aliases UIKit")
+	_expect_eq(_main.C_BG, UIKit.C_BG, "Main.C_BG aliases UIKit")
+
 # ── Exported builds ─────────────────────────────────────────────────────────
 
 ## An exported PCK holds "frame.png.import" + the imported .ctex, but not the
